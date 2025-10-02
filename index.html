@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda Personal Móvil</title>
+<style>
+    body { font-family: Arial, sans-serif; background-color: #f2f2f2; padding: 10px; }
+    h1 { text-align: center; font-size: 1.8em; }
+    .container { max-width: 600px; margin: auto; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 0 8px #ccc; }
+    input, textarea, select { width: 100%; padding: 12px; margin: 5px 0; border-radius: 8px; border: 1px solid #ccc; font-size: 1em; }
+    button { width: 100%; padding: 12px; margin: 5px 0; border-radius: 8px; border: none; background-color: #4CAF50; color: white; font-size: 1em; cursor: pointer; }
+    button:hover { background-color: #45a049; }
+    .task, .note { border: 1px solid #ddd; padding: 12px; margin: 10px 0; border-radius: 8px; background: #fafafa; font-size: 1em; }
+    .completed { text-decoration: line-through; color: gray; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Agenda Personal</h1>
+
+    <h2>Añadir Tarea</h2>
+    <input type="text" id="taskTitle" placeholder="Título">
+    <textarea id="taskDesc" placeholder="Descripción"></textarea>
+    <input type="date" id="taskDate">
+    <input type="time" id="taskTime">
+    <button onclick="addTask()">Añadir Tarea</button>
+
+    <h2>Tareas</h2>
+    <div id="tasksList"></div>
+
+    <h2>Notas Rápidas</h2>
+    <textarea id="noteText" placeholder="Escribe una nota"></textarea>
+    <button onclick="addNote()">Añadir Nota</button>
+    <div id="notesList"></div>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+let notes = JSON.parse(localStorage.getItem('notes')) || [];
+
+function saveTasks() { localStorage.setItem('tasks', JSON.stringify(tasks)); }
+function saveNotes() { localStorage.setItem('notes', JSON.stringify(notes)); }
+
+function addTask() {
+    const title = document.getElementById('taskTitle').value.trim();
+    const desc = document.getElementById('taskDesc').value.trim();
+    const date = document.getElementById('taskDate').value;
+    const time = document.getElementById('taskTime').value;
+    if (!title || !date || !time) { alert('Título, fecha y hora son obligatorios'); return; }
+    tasks.push({title, desc, date, time, completed: false});
+    saveTasks();
+    renderTasks();
+    document.getElementById('taskTitle').value = '';
+    document.getElementById('taskDesc').value = '';
+    document.getElementById('taskDate').value = '';
+    document.getElementById('taskTime').value = '';
+}
+
+function renderTasks() {
+    const container = document.getElementById('tasksList');
+    container.innerHTML = '';
+    tasks.sort((a,b) => new Date(a.date + ' ' + a.time) - new Date(b.date + ' ' + b.time));
+    tasks.forEach((task, index) => {
+        const div = document.createElement('div');
+        div.className = 'task' + (task.completed ? ' completed' : '');
+        div.innerHTML = `<strong>${task.title}</strong> (${task.date} ${task.time})<br>${task.desc}<br>
+        <button onclick="toggleComplete(${index})">${task.completed ? 'Desmarcar' : 'Completar'}</button>
+        <button onclick="editTask(${index})">Editar</button>
+        <button onclick="deleteTask(${index})">Eliminar</button>`;
+        container.appendChild(div);
+    });
+}
+
+function toggleComplete(index) {
+    tasks[index].completed = !tasks[index].completed;
+    saveTasks();
+    renderTasks();
+}
+
+function editTask(index) {
+    const task = tasks[index];
+    const newTitle = prompt("Nuevo título:", task.title) || task.title;
+    const newDesc = prompt("Nueva descripción:", task.desc) || task.desc;
+    const newDate = prompt("Nueva fecha (YYYY-MM-DD):", task.date) || task.date;
+    const newTime = prompt("Nueva hora (HH:MM):", task.time) || task.time;
+    tasks[index] = {title:newTitle, desc:newDesc, date:newDate, time:newTime, completed:task.completed};
+    saveTasks();
+    renderTasks();
+}
+
+function deleteTask(index) {
+    if(confirm('¿Eliminar esta tarea?')) {
+        tasks.splice(index,1);
+        saveTasks();
+        renderTasks();
+    }
+}
+
+function addNote() {
+    const text = document.getElementById('noteText').value.trim();
+    if(!text) return;
+    notes.push({text, date: new Date().toLocaleString()});
+    saveNotes();
+    renderNotes();
+    document.getElementById('noteText').value = '';
+}
+
+function renderNotes() {
+    const container = document.getElementById('notesList');
+    container.innerHTML = '';
+    notes.forEach((note,index)=>{
+        const div = document.createElement('div');
+        div.className='note';
+        div.innerHTML=`${note.text} <br><small>${note.date}</small><br>
+        <button onclick="deleteNote(${index})">Eliminar</button>`;
+        container.appendChild(div);
+    });
+}
+
+function deleteNote(index) {
+    if(confirm('¿Eliminar esta nota?')){
+        notes.splice(index,1);
+        saveNotes();
+        renderNotes();
+    }
+}
+
+// Cargar al iniciar
+renderTasks();
+renderNotes();
+</script>
+
+</body>
+</html>
